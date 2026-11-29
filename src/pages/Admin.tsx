@@ -11,6 +11,18 @@ import { Loading, Modal, ThemeToggle, useToast } from '../components/ui'
 
 const num = (n: number) => n.toLocaleString('en-US')
 
+type TaskForm = {
+  p_id: string | null
+  p_category_id: string
+  p_name: string
+  p_points: number
+  p_sort: number
+  p_active: boolean
+  p_mode: 'always' | 'day' | 'week'
+  p_day: string | null
+  p_week_start: string | null
+}
+
 function scheduleLabel(t: AdminTask) {
   if (t.days?.length) return `يوم ${t.days.join('، ')}`
   if (t.weeks?.length) return `أسبوع ${t.weeks.join('، ')}`
@@ -391,12 +403,13 @@ export default function Admin() {
 
       {editTask && (
         <TaskEditor categoryId={editTask.categoryId} task={editTask.task} onClose={() => setEditTask(null)}
-          onSave={async (f) => {
+          onSave={async ({ p_mode, p_day, p_week_start, ...fields }) => {
             try {
-              const id = await rpc<string>('admin_save_task', { p_token: sessionToken(), ...f })
+              // admin_save_task يقبل 7 معاملات فقط؛ معاملات الجدولة تُرسل لدالة منفصلة.
+              const id = await rpc<string>('admin_save_task', { p_token: sessionToken(), ...fields })
               await rpc('admin_set_task_schedule', {
                 p_token: sessionToken(), p_task_id: id,
-                p_mode: f.p_mode, p_day: f.p_day || null, p_week_start: f.p_week_start || null,
+                p_mode, p_day: p_day || null, p_week_start: p_week_start || null,
               })
               toast('تم حفظ المهمة وجدولتها')
               setEditTask(null)
@@ -463,7 +476,7 @@ function RewardEditor({ card, onSave }: { card: { position: number; name: string
 }
 
 function TaskEditor({ categoryId, task, onClose, onSave }: {
-  categoryId: string; task?: AdminTask; onClose: () => void; onSave: (f: Record<string, unknown>) => void
+  categoryId: string; task?: AdminTask; onClose: () => void; onSave: (f: TaskForm) => void
 }) {
   const [name, setName] = useState(task?.name ?? '')
   const [points, setPoints] = useState(String(task?.points ?? 30))

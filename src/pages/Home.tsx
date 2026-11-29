@@ -126,24 +126,24 @@ export default function Home() {
     <div className="mx-auto max-w-5xl px-3 pb-16 pt-4 space-y-5">
       {celebrate > 0 && <Confetti seed={celebrate} />}
 
-      <header className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-300 text-xl">✦</div>
-          <div>
-            <h1 className="text-lg font-extrabold leading-tight">مرحبًا، {dash.me.name}</h1>
-            <p className="text-[11px] text-muted">موسم {t.season_label}</p>
+      <header className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-300 text-lg sm:h-11 sm:w-11 sm:text-xl">✦</div>
+          <div className="min-w-0">
+            <h1 className="truncate text-base font-extrabold leading-tight sm:text-lg">مرحبًا، {dash.me.name}</h1>
+            <p className="truncate text-[11px] text-muted">موسم {t.season_label}</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <ThemeToggle compact />
           {dash.me.is_admin && (
-            <Link to="/admin" className="btn btn-ghost relative text-xs px-3">
-              <Shield size={16} /> الإدارة
+            <Link to="/admin" className="btn btn-ghost relative h-9 whitespace-nowrap px-2 text-xs sm:px-3" title="الإدارة">
+              <Shield size={16} /><span className="hidden sm:inline">الإدارة</span>
               {dash.pending_count > 0 && <span className="absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-oncolor">{dash.pending_count}</span>}
             </Link>
           )}
-          <button className="btn btn-ghost p-2" onClick={load} title="تحديث"><RefreshCw size={17} /></button>
-          <button className="btn btn-ghost p-2" onClick={logout} title="خروج"><LogOut size={17} /></button>
+          <button className="btn btn-ghost h-9 w-9 !p-0" onClick={load} title="تحديث"><RefreshCw size={17} /></button>
+          <button className="btn btn-ghost h-9 w-9 !p-0" onClick={logout} title="خروج"><LogOut size={17} /></button>
         </div>
       </header>
 

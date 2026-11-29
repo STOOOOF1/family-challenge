@@ -79,7 +79,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const Icon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor
   return (
     <button
-      className={`btn btn-ghost ${compact ? 'p-2' : 'text-xs px-3'}`}
+      className={`btn btn-ghost ${compact ? 'h-9 w-9 !p-0' : 'text-xs px-3'}`}
       onClick={() => setTheme(next)}
       title={`المظهر الحالي: ${themeLabel[theme]}${theme === 'auto' ? ` (${themeLabel[resolved]})` : ''} — اضغط لـ ${themeLabel[next]}`}
       aria-label="تغيير المظهر"

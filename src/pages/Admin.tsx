@@ -86,13 +86,15 @@ export default function Admin() {
   return (
     <div className="mx-auto max-w-6xl px-3 pb-16 pt-4 space-y-4">
       <header className="flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-extrabold">لوحة الإدارة</h1>
-          <p className="text-[11px] text-muted">الأم وحدها تدير المحتوى وتعتمد الطلبات، بما فيها طلباتها.</p>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-lg font-extrabold sm:text-xl">لوحة الإدارة</h1>
+          <p className="line-clamp-2 text-[11px] text-muted">الأم وحدها تدير المحتوى وتعتمد الطلبات، بما فيها طلباتها.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <ThemeToggle compact />
-          <Link to="/" className="btn btn-ghost text-xs"><ArrowRight size={16} /> صفحتي</Link>
+          <Link to="/" className="btn btn-ghost h-9 whitespace-nowrap px-2 text-xs sm:px-3" title="صفحتي">
+            <ArrowRight size={16} /><span className="hidden sm:inline">صفحتي</span>
+          </Link>
         </div>
       </header>
 

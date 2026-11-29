@@ -1,6 +1,35 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Lock, Monitor, Moon, Sun, X } from 'lucide-react'
+import {
+  Award, BookOpen, Flame, Gift, Heart, Lock, Medal, Monitor, Moon, Sparkles,
+  Star, Sun, Trophy, X, Zap, type LucideIcon,
+} from 'lucide-react'
 import type { Card } from '../lib/types'
+
+/* --------------------------------------------------------- أيقونات الأوسمة */
+export const BADGE_ICONS = [
+  'Star', 'Trophy', 'Medal', 'Award', 'Flame', 'Heart',
+  'BookOpen', 'Moon', 'Sun', 'Zap', 'Gift', 'Sparkles',
+] as const
+export type BadgeIconName = (typeof BADGE_ICONS)[number]
+
+const badgeIconMap: Record<string, LucideIcon> = {
+  Star, Trophy, Medal, Award, Flame, Heart,
+  BookOpen, Moon, Sun, Zap, Gift, Sparkles,
+}
+
+export const badgeIconLabel: Record<BadgeIconName, string> = {
+  Star: 'نجمة', Trophy: 'كأس', Medal: 'ميدالية', Award: 'شهادة', Flame: 'لهب', Heart: 'قلب',
+  BookOpen: 'كتاب', Moon: 'قمر', Sun: 'شمس', Zap: 'برق', Gift: 'هدية', Sparkles: 'بريق',
+}
+
+export function BadgeIcon({ icon, size = 20 }: { icon: string; size?: number }) {
+  const Icon = badgeIconMap[icon] ?? Star
+  return (
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-tint-amber bg-tint-amber text-accent-amber">
+      <Icon size={size} />
+    </span>
+  )
+}
 
 /* ------------------------------------------------------------- الثيم */
 export type Theme = 'light' | 'dark' | 'auto'
@@ -134,17 +163,17 @@ const matClass = ['mat-1', 'mat-2', 'mat-3', 'mat-4']
 export function CardView({ card, lit }: { card: Card; lit: boolean }) {
   return (
     <div className={`card-mat ${matClass[card.position - 1]} ${lit ? '' : 'dark'}`}>
-      <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-5">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-[11px] font-bold opacity-70">بطاقة {card.position} / 4</p>
-            <h4 className="text-xl sm:text-2xl font-extrabold drop-shadow">{card.name}</h4>
+      <div className="relative z-10 flex h-full flex-col justify-between p-2 sm:p-2.5">
+        <div className="flex items-start justify-between gap-1">
+          <div className="min-w-0">
+            <p className="text-[9px] font-bold opacity-70">بطاقة {card.position} / 4</p>
+            <h4 className="truncate text-sm font-extrabold drop-shadow sm:text-base">{card.name}</h4>
           </div>
-          {lit ? <span className="text-2xl animate-float">✦</span> : <Lock size={18} className="opacity-70" />}
+          {lit ? <span className="text-base animate-float">✦</span> : <Lock size={14} className="opacity-70" />}
         </div>
-        <div className="flex items-end justify-between gap-3">
-          <p className="text-[11px] sm:text-xs font-bold leading-relaxed max-w-[78%] opacity-90">{card.reward || 'لا توجد مكافأة بعد'}</p>
-          <span className="text-[10px] font-bold rounded-full bg-black/20 px-2 py-1 whitespace-nowrap">
+        <div className="flex items-end justify-between gap-2">
+          <p className="line-clamp-2 text-[9px] font-bold leading-snug max-w-[76%] opacity-90">{card.reward || 'لا توجد مكافأة بعد'}</p>
+          <span className="text-[9px] font-bold rounded-full bg-black/20 px-1.5 py-0.5 whitespace-nowrap">
             {lit ? 'مضيئة' : 'مطفأة'}
           </span>
         </div>

@@ -4,7 +4,8 @@ export type Category = { id: string; name: string; tasks: Task[] }
 export type Level = { id: string; name: string; points: number; cutoff: string | null }
 export type Challenge = { id: string; title: string; description: string; points: number }
 export type Badge = {
-  id: string; name: string; symbol: string; condition_type: string
+  id: string; name: string; symbol: string; icon: string; reward: string
+  condition_type: string; condition_text: string
   target: number; progress: number; unlocked: boolean
 }
 export type PodiumRow = { member_id: string; name: string; points: number; rank: number }
@@ -57,8 +58,9 @@ export type AdminChallenge = {
   sort: number; active: boolean; days: string[]
 }
 export type AdminBadge = {
-  id: string; name: string; symbol: string; condition_type: string
-  condition_value: number; condition_ref: string | null; sort: number; active: boolean
+  id: string; name: string; symbol: string; icon: string; reward: string
+  condition_type: string; condition_value: number; condition_ref: string | null
+  sort: number; active: boolean
 }
 export type SeasonRow = {
   key: string; start: string; end: string; label: string; archived: boolean

@@ -7,9 +7,11 @@ import {
 import { addDays, seasonWindow } from '../lib/season'
 import { readSession, rpc, todayKey, writeSession, type Session } from '../lib/supabase'
 import type { Dashboard, RequestRow } from '../lib/types'
-import { CardView, Confetti, Loading, Section, ThemeToggle, useToast } from '../components/ui'
+import { BadgeIcon, CardView, Confetti, Loading, Section, ThemeToggle, useToast } from '../components/ui'
 
 const num = (n: number) => n.toLocaleString('en-US')
+const rankWord = (rank: number) =>
+  rank === 1 ? 'الأول' : rank === 2 ? 'الثاني' : rank === 3 ? 'الثالث' : `المركز ${rank}`
 
 const kindLabel: Record<string, string> = {
   task: 'مهمة', sleep: 'نوم', food: 'أكل', challenge: 'تحدٍ',
@@ -20,6 +22,31 @@ function StatusChip({ req }: { req?: RequestRow }) {
   if (req.status === 'pending') return <span className="chip bg-tint-amber text-accent-amber border border-tint-amber">معلّق</span>
   if (req.status === 'approved') return <span className="chip bg-tint-emerald text-accent-emerald border border-tint-emerald">معتمد</span>
   return <span className="chip bg-tint-red text-accent-red border border-tint-red" title={req.reason ?? ''}>مرفوض</span>
+}
+
+function RequestAction({ kind, name, refId, points, negative, requests, day, onSubmit }: {
+  kind: string; name: string; refId: string; points: number; negative?: boolean
+  requests: RequestRow[]; day: string; onSubmit: () => void
+}) {
+  const mine = requests.filter((r) => r.kind === kind && r.name === name && r.day === day)
+  const open = mine.find((r) => r.status !== 'approved')
+  const approved = mine.some((r) => r.status === 'approved')
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      {approved && (
+        <span className="chip bg-tint-emerald text-accent-emerald border border-tint-emerald"
+          title="تم اعتماد هذا الطلب سابقًا، يمكنك تسجيله مرة أخرى">✓ معتمد</span>
+      )}
+      {open ? <StatusChip req={open} /> : (
+        <button
+          className={`btn ${negative ? 'btn-danger' : 'btn-primary'} text-[11px] px-3 py-1.5`}
+          onClick={onSubmit}
+        >
+          {negative ? '' : '+'}{num(points)}
+        </button>
+      )}
+    </div>
+  )
 }
 
 function Bar({ value, max, color }: { value: number; max: number; color: string }) {
@@ -87,8 +114,6 @@ export default function Home() {
   if (loading || !dash) return <Loading />
 
   const t = dash.totals
-  const reqFor = (kind: string, name: string) =>
-    dash.requests.find((r) => r.kind === kind && r.name === name && r.day === day)
 
   const dayOptions = [0, -1, -2, -3].map((n) => ({
     value: addDays(todayKey(), n),
@@ -127,30 +152,24 @@ export default function Home() {
           <p className="text-xs text-faint">لا يوجد أعضاء في الموسم بعد.</p>
         ) : (
           <>
-            {/* في RTL يظهر العنصر الأول على اليمين: نرتب الثاني ثم الأول ثم الثالث */}
+            {/* نأخذ أول ثلاثة أشخاص حسب الترتيب لا حسب رقم المركز، حتى لا يختفي أحد عند التعادل */}
             <div dir="rtl" className="flex items-end justify-center gap-2">
-              {[
-                podium.find((p) => p.rank === 2),
-                podium.find((p) => p.rank === 1),
-                podium.find((p) => p.rank === 3),
-              ].map((p, idx) => p ? (
+              {[podium[1], podium[0], podium[2]].map((p, idx) => p ? (
                 <div key={p.member_id} className={`flex w-24 flex-col items-center justify-end rounded-t-2xl border border-tint-amber px-2 pb-3 pt-2 text-center sm:w-32 ${
-                  p.rank === 1 ? 'h-36 bg-gradient-to-t from-tint-amber to-panel' : 'h-24 bg-panel'}`}>
+                  idx === 1 ? 'h-36 bg-gradient-to-t from-tint-amber to-panel' : 'h-24 bg-panel'}`}>
                   <span className={`grid h-7 w-7 place-items-center rounded-full text-xs font-extrabold ${
-                    p.rank === 1 ? 'bg-amber-300 text-amber-950' : p.rank === 2 ? 'bg-slate-300 text-slate-800' : 'rank-3'}`}>
+                    idx === 1 ? 'bg-amber-300 text-amber-950' : idx === 0 ? 'bg-slate-300 text-slate-800' : 'rank-3'}`}>
                     {p.rank}
                   </span>
                   <span className="mt-1 w-full truncate text-xs font-bold" title={p.name}>{p.name}</span>
                   <span className="text-[11px] font-extrabold tabular-nums text-accent-amber">{num(p.points)}</span>
-                  <span className="mt-auto text-[9px] text-faint">
-                    {p.rank === 1 ? 'الأول' : p.rank === 2 ? 'الثاني' : 'الثالث'}
-                  </span>
+                  <span className="mt-auto text-[9px] text-faint">{rankWord(p.rank)}</span>
                 </div>
               ) : <div key={`empty-${idx}`} className="h-24 w-24 sm:w-32" />)}
             </div>
-            {podium.some((p) => p.rank > 3) && (
+            {podium.length > 3 && (
               <div className="mt-4 grid gap-2 border-t border-line pt-3 sm:grid-cols-2">
-                {podium.filter((p) => p.rank > 3).map((p) => (
+                {podium.slice(3).map((p) => (
                   <div key={p.member_id} className="flex items-center gap-3 rounded-xl bg-panel px-3 py-2">
                     <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-line bg-panel text-sm font-extrabold text-muted">
                       {p.rank}
@@ -197,33 +216,32 @@ export default function Home() {
       </Section>
 
       <Section title="البطاقات الأربع" action={<span className="text-xs text-muted">{dash.lit_count} / 4 مضيئة</span>}>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {dash.cards.map((c) => <CardView key={c.position} card={c} lit={c.position <= dash.lit_count} />)}
         </div>
       </Section>
 
       <Section title="الأوسمة" action={<Star size={18} className="text-accent-amber" />}>
         <div className="grid gap-2 sm:grid-cols-2">
-          {dash.badges.map((b) => {
-            const pct = Math.min(100, Math.round((b.progress / b.target) * 100))
-            return (
-              <div key={b.id} className={`rounded-xl p-3 border ${b.unlocked
-                ? 'bg-gradient-to-l from-tint-amber to-transparent border-tint-amber'
-                : 'bg-panel border-line opacity-70'}`}>
-                <div className="flex items-center gap-2">
-                  <span className={`text-2xl ${b.unlocked ? 'drop-shadow-[0_0_8px_rgba(251,191,36,.8)]' : 'grayscale'}`}>{b.symbol}</span>
-                  <div className="flex-1">
-                    <p className="text-sm font-bold">{b.name}</p>
-                    <p className="text-[10px] text-muted">
-                      {b.progress.toLocaleString('en-US')} / {b.target.toLocaleString('en-US')}
-                    </p>
-                  </div>
-                  {b.unlocked && <CheckCircle2 size={17} className="text-accent-emerald" />}
+          {dash.badges.map((b) => (
+            <div key={b.id} className={`rounded-xl p-3 border ${b.unlocked
+              ? 'bg-gradient-to-l from-tint-amber to-transparent border-tint-amber'
+              : 'bg-panel border-line opacity-75'}`}>
+              <div className="flex items-center gap-2">
+                <span className={b.unlocked ? '' : 'grayscale opacity-70'}><BadgeIcon icon={b.icon} /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{b.name}</p>
+                  <p className="text-[10px] text-muted">الشرط: {b.condition_text || `${num(b.target)} نقطة`}</p>
+                  <p className="text-[10px] text-faint">
+                    {num(b.progress)} / {num(b.target)}
+                    {b.reward && <span className="text-accent-amber"> · الجائزة: {b.reward}</span>}
+                  </p>
                 </div>
-                {!b.unlocked && <div className="mt-2"><Bar value={b.progress} max={b.target} color="#fbbf24" /></div>}
+                {b.unlocked && <CheckCircle2 size={17} className="text-accent-emerald" />}
               </div>
-            )
-          })}
+              {!b.unlocked && <div className="mt-2"><Bar value={b.progress} max={b.target} color="#fbbf24" /></div>}
+            </div>
+          ))}
         </div>
       </Section>
 
@@ -266,18 +284,12 @@ export default function Home() {
                   <h4 className="text-xs font-extrabold text-muted mb-2">{cat.name}</h4>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {cat.tasks.map((task) => {
-                      const req = reqFor('task', task.name)
                       const negative = task.points < 0
                       return <div key={task.id} className={`flex items-center gap-2 rounded-xl bg-panel p-2.5 ${negative ? 'border border-tint-red' : ''}`}>
                         <span className={`flex-1 text-xs font-bold ${negative ? 'text-accent-red' : ''}`}>{task.name}</span>
-                        {req ? <StatusChip req={req} /> : (
-                          <button
-                            className={`btn ${negative ? 'btn-danger' : 'btn-primary'} text-[11px] px-3 py-1.5`}
-                            onClick={() => submit('task', task.id)}
-                          >
-                            {negative ? '' : '+'}{task.points.toLocaleString('en-US')}
-                          </button>
-                        )}
+                        <RequestAction kind="task" name={task.name} refId={task.id} points={task.points}
+                          negative={negative} requests={dash.requests} day={day}
+                          onSubmit={() => submit('task', task.id)} />
                       </div>
                     })}
                   </div>
@@ -288,35 +300,31 @@ export default function Home() {
 
         {(tab === 'sleep' || tab === 'food') && (
           <div className="grid gap-2 sm:grid-cols-3">
-            {(tab === 'sleep' ? dash.sleep_levels : dash.food_levels).map((lv) => {
-              const req = reqFor(tab, lv.name)
-              return <div key={lv.id} className="rounded-xl bg-panel p-3">
+            {(tab === 'sleep' ? dash.sleep_levels : dash.food_levels).map((lv) => (
+              <div key={lv.id} className="rounded-xl bg-panel p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold">{lv.name}</span>
-                  {req ? <StatusChip req={req} /> : (
-                    <button className="btn btn-primary text-[11px] px-3 py-1" onClick={() => submit(tab, lv.id)}>+{num(lv.points)}</button>
-                  )}
+                  <RequestAction kind={tab} name={lv.name} refId={lv.id} points={lv.points}
+                    requests={dash.requests} day={day} onSubmit={() => submit(tab, lv.id)} />
                 </div>
                 {lv.cutoff && <p className="text-[10px] text-faint mt-1">قبل {lv.cutoff}</p>}
               </div>
-            })}
+            ))}
           </div>
         )}
 
         {tab === 'challenges' && (
           <div className="grid gap-2 sm:grid-cols-2">
             {dash.challenges.length === 0 && <p className="text-xs text-faint">لا توجد تحديات مفعّلة لهذا اليوم.</p>}
-            {dash.challenges.map((ch) => {
-              const req = reqFor('challenge', ch.title)
-              return <div key={ch.id} className="rounded-xl bg-panel p-3">
+            {dash.challenges.map((ch) => (
+              <div key={ch.id} className="rounded-xl bg-panel p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div><p className="text-sm font-bold">{ch.title}</p><p className="text-[11px] text-muted mt-1">{ch.description}</p></div>
-                  {req ? <StatusChip req={req} /> : (
-                    <button className="btn btn-primary text-[11px] px-3 py-1 shrink-0" onClick={() => submit('challenge', ch.id)}>+{num(ch.points)}</button>
-                  )}
+                  <RequestAction kind="challenge" name={ch.title} refId={ch.id} points={ch.points}
+                    requests={dash.requests} day={day} onSubmit={() => submit('challenge', ch.id)} />
                 </div>
               </div>
-            })}
+            ))}
           </div>
         )}
       </Section>

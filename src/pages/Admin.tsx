@@ -7,7 +7,9 @@ import { weekStart } from '../lib/season'
 import type {
   AdminBadge, AdminCategory, AdminChallenge, AdminData, AdminTask, Level, PendingRow, SeasonRow,
 } from '../lib/types'
-import { Loading, Modal, ThemeToggle, useToast } from '../components/ui'
+import {
+  BADGE_ICONS, BadgeIcon, Loading, Modal, ThemeToggle, badgeIconLabel, useToast,
+} from '../components/ui'
 
 const num = (n: number) => n.toLocaleString('en-US')
 
@@ -319,8 +321,11 @@ export default function Admin() {
             <div className="space-y-1.5">
               {data.badges.map((b) => (
                 <div key={b.id} className="flex items-center gap-2 rounded-lg bg-panel p-2 text-xs">
-                  <span className="text-lg">{b.symbol}</span>
-                  <span className={`font-bold flex-1 ${b.active ? '' : 'opacity-50'}`}>{b.name}</span>
+                  <span className={b.active ? '' : 'opacity-50'}><BadgeIcon icon={b.icon} size={16} /></span>
+                  <span className={`font-bold flex-1 ${b.active ? '' : 'opacity-50'}`}>
+                    {b.name}
+                    {b.reward && <span className="mr-2 text-[10px] font-normal text-accent-amber">جائزة: {b.reward}</span>}
+                  </span>
                   <span className="text-faint">{conditionLabels[b.condition_type]} — {b.condition_value}</span>
                   <button className="text-accent-sky" onClick={() => setEditBadge(b)}>تعديل</button>
                   {b.active && <button className="text-accent-red" onClick={() => run('admin_delete_badge', { p_token: sessionToken(), p_id: b.id }, 'تم تعطيل الوسام')}><Trash2 size={14} /></button>}
@@ -562,7 +567,8 @@ function BadgeEditor({ badge, categories, tasks, onClose, onSave }: {
   onClose: () => void; onSave: (f: Record<string, unknown>) => void
 }) {
   const [name, setName] = useState(badge?.name ?? '')
-  const [symbol, setSymbol] = useState(badge?.symbol ?? '★')
+  const [icon, setIcon] = useState<string>(badge?.icon ?? 'Star')
+  const [reward, setReward] = useState(badge?.reward ?? '')
   const [type, setType] = useState(badge?.condition_type ?? 'total_points')
   const [value, setValue] = useState(String(badge?.condition_value ?? 10))
   const [ref, setRef] = useState(badge?.condition_ref ?? '')
@@ -572,7 +578,11 @@ function BadgeEditor({ badge, categories, tasks, onClose, onSave }: {
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <div><label>الاسم</label><input value={name} onChange={(e) => setName(e.target.value)} /></div>
-        <div><label>الرمز</label><input value={symbol} onChange={(e) => setSymbol(e.target.value)} /></div>
+        <div><label>الأيقونة</label>
+          <select value={icon} onChange={(e) => setIcon(e.target.value)}>
+            {BADGE_ICONS.map((k) => <option key={k} value={k}>{badgeIconLabel[k]}</option>)}
+          </select>
+        </div>
       </div>
       <div><label>نوع الشرط</label>
         <select value={type} onChange={(e) => { setType(e.target.value); setRef('') }}>
@@ -590,9 +600,11 @@ function BadgeEditor({ badge, categories, tasks, onClose, onSave }: {
           {tasks.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select></div>}
       <div><label>الرقم المطلوب</label><input type="number" value={value} onChange={(e) => setValue(e.target.value)} /></div>
+      <div><label>جائزة بسيطة (اختياري)</label>
+        <input value={reward} onChange={(e) => setReward(e.target.value)} placeholder="مثال: اختيار فيلم العائلة" /></div>
       <button className="btn btn-primary w-full" onClick={() => onSave({
-        p_id: badge?.id ?? null, p_name: name, p_symbol: symbol, p_condition_type: type,
-        p_condition_value: Number(value), p_condition_ref: ref || null,
+        p_id: badge?.id ?? null, p_name: name, p_symbol: icon, p_icon: icon, p_reward: reward,
+        p_condition_type: type, p_condition_value: Number(value), p_condition_ref: ref || null,
         p_sort: badge?.sort ?? 0, p_active: badge?.active ?? true,
       })}>حفظ</button>
     </div>

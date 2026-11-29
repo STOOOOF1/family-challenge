@@ -42,19 +42,19 @@ export default function Login() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-3xl bg-gradient-to-br from-sky-500 to-cyan-300 text-4xl shadow-xl shadow-sky-500/20">✦</div>
-          <h1 className="text-3xl font-extrabold text-white">تحدي العائلة</h1>
-          <p className="text-slate-400 mt-2 text-sm">إنجازات صغيرة… بطاقات تضيء أسبوعًا بعد أسبوع</p>
+          <h1 className="text-3xl font-extrabold text-ink">تحدي العائلة</h1>
+          <p className="text-muted mt-2 text-sm">إنجازات صغيرة… بطاقات تضيء أسبوعًا بعد أسبوع</p>
         </div>
 
         {needSetup === null ? (
-          <div className="glass rounded-2xl p-8 text-center text-slate-300 animate-pulse">جارٍ التجهيز…</div>
+          <div className="glass rounded-2xl p-8 text-center text-muted animate-pulse">جارٍ التجهيز…</div>
         ) : (
           <form onSubmit={submit} className="glass rounded-2xl p-6 space-y-4">
-            <h2 className="text-xl font-extrabold text-white">
+            <h2 className="text-xl font-extrabold text-ink">
               {needSetup ? 'الإعداد الأول: حساب الإدارة' : 'تسجيل الدخول'}
             </h2>
             {needSetup && (
-              <p className="text-xs leading-relaxed text-sky-200 bg-sky-500/10 border border-sky-400/20 rounded-xl p-3">
+              <p className="text-xs leading-relaxed text-accent-sky bg-tint-sky border border-tint-sky rounded-xl p-3">
                 أول تشغيل: أنشئ حساب الأم (هي الإدارة وهي تشارك في المنافسة). بعدها لن تظهر هذه الشاشة مرة أخرى.
               </p>
             )}
@@ -78,7 +78,7 @@ export default function Login() {
               {busy ? 'انتظر…' : needSetup ? 'إنشاء الحساب والدخول' : 'دخول'}
             </button>
             {!needSetup && (
-              <p className="text-[11px] text-slate-500 text-center leading-relaxed">
+              <p className="text-[11px] text-faint text-center leading-relaxed">
                 إذا نسيت الرقم السري، اطلب من الإدارة إعادة تعيينه من لوحة الإدارة.
               </p>
             )}
@@ -88,3 +88,4 @@ export default function Login() {
     </div>
   )
 }
+

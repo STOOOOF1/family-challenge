@@ -1,6 +1,65 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Lock, X } from 'lucide-react'
+import { Lock, Monitor, Moon, Sun, X } from 'lucide-react'
 import type { Card } from '../lib/types'
+
+/* ------------------------------------------------------------- الثيم */
+export type Theme = 'light' | 'dark' | 'auto'
+type ThemeCtx = { theme: Theme; resolved: 'light' | 'dark'; setTheme: (t: Theme) => void }
+const ThemeContext = createContext<ThemeCtx>({
+  theme: 'auto', resolved: 'light', setTheme: () => {},
+})
+export const useTheme = () => useContext(ThemeContext)
+const THEME_KEY = 'family-challenge-theme'
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setThemeState] = useState<Theme>(() => {
+    const saved = localStorage.getItem(THEME_KEY)
+    return saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : 'auto'
+  })
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  const resolved: 'light' | 'dark' = theme === 'auto' ? (systemDark ? 'dark' : 'light') : theme
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolved
+  }, [resolved])
+
+  const setTheme = useCallback((t: Theme) => {
+    setThemeState(t)
+    localStorage.setItem(THEME_KEY, t)
+  }, [])
+
+  return <ThemeContext.Provider value={{ theme, resolved, setTheme }}>{children}</ThemeContext.Provider>
+}
+
+const themeLabel: Record<Theme, string> = { light: 'فاتح', dark: 'داكن', auto: 'تلقائي' }
+const themeOrder: Theme[] = ['light', 'dark', 'auto']
+
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+  const { theme, resolved, setTheme } = useTheme()
+  const next = themeOrder[(themeOrder.indexOf(theme) + 1) % themeOrder.length]
+  const Icon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor
+  return (
+    <button
+      className={`btn btn-ghost ${compact ? 'p-2' : 'text-xs px-3'}`}
+      onClick={() => setTheme(next)}
+      title={`المظهر الحالي: ${themeLabel[theme]}${theme === 'auto' ? ` (${themeLabel[resolved]})` : ''} — اضغط لـ ${themeLabel[next]}`}
+      aria-label="تغيير المظهر"
+    >
+      <Icon size={17} />
+      {!compact && <span>{themeLabel[theme]}</span>}
+    </button>
+  )
+}
 
 type ToastKind = 'ok' | 'error' | 'info'
 type ToastItem = { id: number; msg: string; kind: ToastKind }
@@ -23,7 +82,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div key={t.id} className={`max-w-md w-full rounded-xl px-4 py-3 text-sm font-bold shadow-xl border backdrop-blur ${
             t.kind === 'error' ? 'bg-red-950/90 border-red-500/40 text-red-100'
               : t.kind === 'info' ? 'bg-slate-900/90 border-sky-400/30 text-sky-100'
-                : 'bg-emerald-950/90 border-emerald-400/40 text-emerald-100'}`}>
+                : 'bg-emerald-950/90 border-tint-emerald text-emerald-100'}`}>
             {t.msg}
           </div>
         ))}
@@ -57,12 +116,12 @@ export function Modal({ title, onClose, children, wide = false }: {
     return () => window.removeEventListener('keydown', fn)
   }, [onClose])
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-overlay p-0 sm:p-4" onMouseDown={onClose}>
       <div className={`glass w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5`}
         onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-extrabold">{title}</h3>
-          <button className="rounded-lg p-1 hover:bg-white/10" onClick={onClose} aria-label="إغلاق"><X size={20} /></button>
+          <button className="rounded-lg p-1 hover:bg-panel" onClick={onClose} aria-label="إغلاق"><X size={20} /></button>
         </div>
         {children}
       </div>
@@ -100,7 +159,7 @@ export function Section({ title, action, children }: {
   return (
     <section className="glass rounded-2xl p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2 mb-4">
-        <h2 className="text-base sm:text-lg font-extrabold text-white">{title}</h2>
+        <h2 className="text-base sm:text-lg font-extrabold text-ink">{title}</h2>
         {action}
       </div>
       {children}
@@ -109,7 +168,8 @@ export function Section({ title, action, children }: {
 }
 
 export function Loading() {
-  return <div className="flex min-h-[60vh] items-center justify-center text-slate-300">
+  return <div className="flex min-h-[60vh] items-center justify-center text-muted">
     <div className="animate-pulse text-center"><div className="text-4xl mb-2">✦</div>جارٍ التحميل…</div>
   </div>
 }
+

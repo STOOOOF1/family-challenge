@@ -60,4 +60,13 @@ describe('resolveSeasonBoundaries — قاعدة 4 أيام أو أكثر', () =
     expect(s.start).toBe('2026-01-04')
     expect(s.end).toBe('2026-01-31')
   })
+
+  it('اسم الشهر الهجري يظهر مرة واحدة بالأرقام اللاتينية', () => {
+    const cal = fakeCalendar('2026-01-04', 29)
+    const s = resolveSeasonBoundaries(cal.start, cal.monthKey)
+    expect(s.label).not.toContain('-')
+    expect(s.label).toMatch(/^[^0-9]+ [0-9]{4}$/)
+    expect(/[\u0660-\u0669\u06f0-\u06f9]/.test(s.label)).toBe(false)
+    expect(s.label.split(/\s+/).filter((w) => /[^\u0600-\u06ff]/.test(w))).toHaveLength(1)
+  })
 })

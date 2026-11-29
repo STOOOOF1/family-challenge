@@ -47,7 +47,10 @@ export type PendingRow = {
   id: string; member_id: string; member_name: string; kind: string
   name: string; day: string; points: number; created_at: string
 }
-export type AdminTask = { id: string; name: string; points: number; sort: number; active: boolean }
+export type AdminTask = {
+  id: string; name: string; points: number; sort: number; active: boolean
+  days: string[]; weeks: string[]
+}
 export type AdminCategory = { id: string; name: string; active: boolean; tasks: AdminTask[] }
 export type AdminChallenge = {
   id: string; title: string; description: string; points: number

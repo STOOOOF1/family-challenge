@@ -1,5 +1,5 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { ToastProvider } from './components/ui'
+import { ThemeProvider, ToastProvider } from './components/ui'
 import { readSession } from './lib/supabase'
 import Login from './pages/Login'
 import Home from './pages/Home'
@@ -19,10 +19,12 @@ function Root() {
 
 export default function App() {
   return (
-    <HashRouter>
-      <ToastProvider>
-        <Root />
-      </ToastProvider>
-    </HashRouter>
+    <ThemeProvider>
+      <HashRouter>
+        <ToastProvider>
+          <Root />
+        </ToastProvider>
+      </HashRouter>
+    </ThemeProvider>
   )
 }

@@ -57,7 +57,7 @@ export function weekEnd(start: DateKey): DateKey {
 
 /** مفتاح الشهر الهجري بتقويم أم القرى لتاريخ مدني بتوقيت الرياض */
 export const ummalquraMonthKey: MonthKeyFn = (key) => {
-  const parts = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+  const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {
     timeZone: 'Asia/Riyadh',
     year: 'numeric',
     month: 'numeric',
@@ -65,6 +65,21 @@ export const ummalquraMonthKey: MonthKeyFn = (key) => {
   const year = toLatinDigits(parts.find((p) => p.type === 'year')?.value ?? '')
   const month = toLatinDigits(parts.find((p) => p.type === 'month')?.value ?? '')
   return `${year}-${month}`
+}
+
+/**
+ * اسم واحد فقط للشهر الهجري مع سنته، بالأرقام اللاتينية: «جمادى الأولى 1448».
+ * لا يُعاد اسم الشهر أو رقمه داخل النص.
+ */
+export function hijriLabel(reference: DateKey): string {
+  const parts = new Intl.DateTimeFormat('ar-u-ca-islamic-umalqura-nu-latn', {
+    timeZone: 'Asia/Riyadh',
+    year: 'numeric',
+    month: 'long',
+  }).formatToParts(parseDateKey(reference))
+  const month = toLatinDigits(parts.find((p) => p.type === 'month')?.value ?? '').trim()
+  const year = toLatinDigits(parts.find((p) => p.type === 'year')?.value ?? '').trim()
+  return `${month} ${year}`
 }
 
 /**
@@ -105,7 +120,7 @@ export function resolveSeasonBoundaries(
   const weekList: DateKey[] = []
   for (let w = start; w <= end; w = addDays(w, 7)) weekList.push(w)
 
-  return { key, label: key, start, end, weeks: weekList }
+  return { key, label: hijriLabel(reference), start, end, weeks: weekList }
 }
 
 /** أسابيع الموسم مع حالتها: نهائية أم مؤقتة (بعد 3 أيام مهلة) */

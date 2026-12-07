@@ -216,9 +216,19 @@ export default function Home() {
       </Section>
 
       <Section title="البطاقات الأربع" action={<span className="text-xs text-muted">{dash.lit_count} / 4 مضيئة</span>}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {dash.cards.map((c) => <CardView key={c.position} card={c} lit={c.position <= dash.lit_count} />)}
-        </div>
+        {(() => {
+          const cards = dash.cards?.length ? dash.cards : [
+            { position: 1, name: 'البرونزية', reward: 'مكافأة بسيطة يحددها الأدمن' },
+            { position: 2, name: 'الفضية', reward: 'مكافأة أفضل من الأولى' },
+            { position: 3, name: 'الذهبية', reward: 'مكافأة قوية ومميزة' },
+            { position: 4, name: 'الماسة', reward: 'مكافأة كبيرة ومميزة جدًا' },
+          ]
+          return (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {cards.map((c) => <CardView key={c.position} card={c} lit={c.position <= dash.lit_count} />)}
+            </div>
+          )
+        })()}
       </Section>
 
       <Section title="الأوسمة" action={<Star size={18} className="text-accent-amber" />}>

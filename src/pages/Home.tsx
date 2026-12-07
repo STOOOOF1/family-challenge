@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+﻿import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   CheckCircle2, Clock, LogOut, RefreshCw, Send, Shield, Sparkles,
@@ -101,6 +101,14 @@ export default function Home() {
     try {
       await rpc('submit_request', { p_token: session?.token, p_kind: kind, p_ref_id: refId, p_day: day })
       toast('أُرسل الطلب بانتظار اعتماد الإدارة')
+      load()
+    } catch (e) { toast((e as Error).message, 'error') }
+  }
+
+  const voteEvent = async (eventId: string, nomineeId: string) => {
+    try {
+      await rpc('vote_season_event', { p_token: session?.token, p_event_id: eventId, p_nominee_id: nomineeId })
+      toast('تم تسجيل صوتك')
       load()
     } catch (e) { toast((e as Error).message, 'error') }
   }
@@ -210,7 +218,7 @@ export default function Home() {
         </div>
         <p className="mt-3 text-[11px] text-faint">
           الأسبوع من {t.week_start} إلى {t.week_end} — {
-            t.week_final ? 'حُسم نهائيًا بعد انتهاء مهلة التسجيل' : 'النتيجة مؤقتة حتى انتهاء مهلة 3 أيام'
+            t.week_final ? '????? ??????? ??? ????? ???????' : '??????? ???? ??? ?????'
           }
         </p>
       </Section>
@@ -229,6 +237,40 @@ export default function Home() {
             </div>
           )
         })()}
+      </Section>
+
+      <Section title="فعاليات الموسم" action={<Sparkles size={18} className="text-accent-violet" />}>
+        {(dash.season_events?.length ?? 0) === 0 ? (
+          <p className="text-xs text-faint">لا توجد فعاليات حالياً. تضاف من لوحة الإدارة.</p>
+        ) : (
+          <div className="space-y-4">
+            {dash.season_events.map((ev) => (
+              <div key={ev.id} className="rounded-2xl border border-tint-violet bg-panel p-4">
+                <h3 className="text-base font-extrabold text-accent-sky">{ev.title}</h3>
+                {ev.description && <p className="mt-1 text-xs leading-relaxed text-muted">{ev.description}</p>}
+                <p className="mt-3 mb-2 text-[11px] font-bold text-faint">تصويت الأعضاء</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {(ev.votes ?? []).map((v) => {
+                    const mine = ev.my_vote === v.member_id
+                    return (
+                      <button
+                        key={v.member_id}
+                        onClick={() => voteEvent(ev.id, v.member_id)}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-right transition ${
+                          mine ? 'border-tint-sky bg-tint-sky' : 'border-line bg-panel hover:border-tint-sky'
+                        }`}
+                      >
+                        <span className={`flex-1 text-xs font-bold ${mine ? 'text-accent-sky' : ''}`}>{v.name}</span>
+                        <span className="text-[10px] text-faint">{num(v.votes)} صوت</span>
+                        {mine && <CheckCircle2 size={15} className="text-accent-emerald" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </Section>
 
       <Section title="الأوسمة" action={<Star size={18} className="text-accent-amber" />}>
@@ -364,4 +406,5 @@ export default function Home() {
     </div>
   )
 }
+
 

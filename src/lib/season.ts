@@ -125,7 +125,7 @@ export function resolveSeasonBoundaries(
 
 /** أسابيع الموسم مع حالتها: نهائية أم مؤقتة (بعد 3 أيام مهلة) */
 export function weekStatus(weekStartKey: DateKey, today: DateKey) {
-  return addDays(weekEnd(weekStartKey), 3) < today ? 'final' : 'tentative'
+  return weekEnd(weekStartKey) < today ? 'final' : 'tentative'
 }
 
 /** كل المواسم المطلوبة للعرض: السابق، الحالي، والتالي (لمزامنة الخادم) */

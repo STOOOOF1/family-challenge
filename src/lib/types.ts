@@ -8,6 +8,11 @@ export type Badge = {
   condition_type: string; condition_text: string
   target: number; progress: number; unlocked: boolean
 }
+export type EventVote = { member_id: string; name: string; votes: number }
+export type SeasonalEvent = {
+  id: string; title: string; description: string; sort: number
+  my_vote: string | null; votes: EventVote[]
+}
 export type PodiumRow = { member_id: string; name: string; points: number; rank: number }
 export type RequestRow = {
   id: string; kind: string; name: string; day: string; points: number
@@ -39,6 +44,8 @@ export type Dashboard = {
   requests: RequestRow[]
   point_log: PointLogRow[]
   pending_count: number
+  active_members: Array<{ id: string; name: string }>
+  season_events: SeasonalEvent[]
 }
 
 export type AdminMember = {
@@ -66,6 +73,9 @@ export type SeasonRow = {
   key: string; start: string; end: string; label: string; archived: boolean
   champion: string | null; snapshot: Array<{ member_id: string; name: string; points: number; rank: number }>
 }
+export type AdminSeasonEvent = {
+  id: string; title: string; description: string; sort: number; active: boolean
+}
 
 export type AdminData = {
   members: AdminMember[]
@@ -82,4 +92,5 @@ export type AdminData = {
   card_rewards: Card[]
   badges: AdminBadge[]
   seasons: SeasonRow[]
+  season_events: AdminSeasonEvent[]
 }

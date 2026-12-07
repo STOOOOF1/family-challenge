@@ -54,6 +54,9 @@ export default function Admin() {
   const [goals, setGoals] = useState({ daily: '150', weekly: '1000' })
   const [editBadge, setEditBadge] = useState<AdminBadge | 'new' | null>(null)
   const [newMember, setNewMember] = useState({ name: '', pin: '' })
+  const [editMember, setEditMember] = useState<{ id: string; name: string } | null>(null)
+  const [memberName, setMemberName] = useState('')
+  const [editEvent, setEditEvent] = useState<import('../lib/types').AdminSeasonEvent | 'new' | null>(null)
   const [resetFor, setResetFor] = useState<{ id: string; name: string } | null>(null)
   const [resetPin, setResetPin] = useState('')
 
@@ -169,6 +172,14 @@ export default function Admin() {
             {data.requests.filter((r) => r.status === 'rejected').length === 0 && (
               <p className="text-sm text-muted">لا توجد طلبات مرفوضة.</p>
             )}
+
+      {editEvent && (
+        <EventEditor event={editEvent === 'new' ? undefined : editEvent} onClose={() => setEditEvent(null)}
+          onSave={(f) => {
+            run('admin_save_event', { p_token: sessionToken(), ...f }, '?? ??? ????????')
+            setEditEvent(null)
+          }} />
+      )}
             <div className="space-y-2">
               {data.requests.filter((r) => r.status === 'rejected').map((r) => (
                 <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-panel p-3 text-xs">
@@ -296,6 +307,30 @@ export default function Admin() {
       )}
 
       {/* البطاقات والأوسمة */}
+          <div className="glass rounded-2xl p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-sm font-extrabold">??????? ??????</h3>
+              <button className="btn btn-primary text-xs" onClick={() => setEditEvent('new')}>+ ??????</button>
+            </div>
+            <p className="mb-3 text-[11px] text-muted">???? ??? ???????? ???????. ???? ??? ???????? ??????/?????? ??????? ???????.</p>
+            <div className="space-y-2">
+              {(data.season_events ?? []).length === 0 && <p className="text-xs text-faint">?? ???? ??????? ???.</p>}
+              {(data.season_events ?? []).map((ev) => (
+                <div key={ev.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-panel p-3 text-xs">
+                  <div className="min-w-0 flex-1">
+                    <p className={`font-bold ${ev.active ? '' : 'opacity-50'}`}>{ev.title}</p>
+                    {ev.description && <p className="mt-0.5 text-[10px] text-muted line-clamp-2">{ev.description}</p>}
+                  </div>
+                  <span className={`chip ${ev.active ? 'bg-tint-emerald text-accent-emerald' : 'bg-panel text-muted'}`}>{ev.active ? '??????' : '?????'}</span>
+                  <button className="text-accent-sky" onClick={() => setEditEvent(ev)}>?????</button>
+                  <button className="text-accent-red" onClick={() => run('admin_save_event', {
+                    p_token: sessionToken(), p_id: ev.id, p_title: ev.title, p_description: ev.description, p_sort: ev.sort, p_active: !ev.active,
+                  }, ev.active ? '?? ????? ????????' : '?? ????? ????????')}>{ev.active ? '?????' : '?????'}</button>
+                </div>
+              ))}
+            </div>
+          </div>
+
       {tab === 'rules' && (
         <div className="space-y-4">
           <div className="glass rounded-2xl p-4">
@@ -361,7 +396,8 @@ export default function Admin() {
                 <span className={`chip ${m.active ? 'bg-tint-emerald text-accent-emerald' : 'bg-panel text-muted'}`}>
                   {m.active ? 'نشط' : 'موقوف'}
                 </span>
-                <button className="btn btn-ghost text-[11px] px-2 py-1" onClick={() => setResetFor({ id: m.id, name: m.name })}>إعادة الرقم السري</button>
+                                <button className="btn btn-ghost text-[11px] px-2 py-1" onClick={() => { setEditMember({ id: m.id, name: m.name }); setMemberName(m.name) }}>????? ?????</button>
+<button className="btn btn-ghost text-[11px] px-2 py-1" onClick={() => setResetFor({ id: m.id, name: m.name })}>إعادة الرقم السري</button>
                 <button className="btn btn-ghost text-[11px] px-2 py-1" onClick={() => run('admin_toggle_member', {
                   p_token: sessionToken(), p_member_id: m.id, p_active: !m.active,
                 }, 'تم التعديل')}>{m.active ? 'إيقاف' : 'تشغيل'}</button>
@@ -447,6 +483,19 @@ export default function Admin() {
             run('admin_save_badge', { p_token: sessionToken(), ...f }, 'تم حفظ الوسام')
             setEditBadge(null)
           }} />
+      )}
+
+      {editMember && (
+        <Modal title={`????? ??? ${editMember.name}`} onClose={() => setEditMember(null)}>
+          <div className="space-y-3">
+            <p className="text-xs text-muted">???? ????? ?????? ??? ????? ???????.</p>
+            <input value={memberName} onChange={(e) => setMemberName(e.target.value)} />
+            <button className="btn btn-primary w-full" onClick={() => {
+              run('admin_rename_member', { p_token: sessionToken(), p_member_id: editMember.id, p_name: memberName }, '?? ????? ?????')
+              setEditMember(null)
+            }}>???</button>
+          </div>
+        </Modal>
       )}
 
       {resetFor && (
@@ -560,6 +609,30 @@ function ChallengeEditor({ challenge, onClose, onSave }: {
         p_id: challenge?.id ?? null, p_title: title, p_description: description,
         p_points: Number(points), p_sort: challenge?.sort ?? 0, p_active: challenge?.active ?? true,
       })}>حفظ</button>
+    </div>
+  </Modal>
+}
+
+function EventEditor({ event, onClose, onSave }: {
+  event?: import('../lib/types').AdminSeasonEvent; onClose: () => void; onSave: (f: Record<string, unknown>) => void
+}) {
+  const [title, setTitle] = useState(event?.title ?? '')
+  const [description, setDescription] = useState(event?.description ?? '')
+  const [sort, setSort] = useState(String(event?.sort ?? 0))
+  const [active, setActive] = useState(event?.active ?? true)
+  return <Modal title={event ? '????? ??????' : '?????? ?????'} onClose={onClose}>
+    <div className="space-y-3">
+      <div><label>??? ????????</label><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="????: ???? ???????" /></div>
+      <div><label>???/??? ???????? (???? ??? ?????)</label>
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="??? ???? ?? ??????? ???? ???????" /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div><label>???????</label><input type="number" value={sort} onChange={(e) => setSort(e.target.value)} /></div>
+        <label className="flex items-center gap-2 pt-6 text-xs"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> ??????</label>
+      </div>
+      <button className="btn btn-primary w-full" onClick={() => onSave({
+        p_id: event?.id ?? null, p_title: title, p_description: description,
+        p_sort: Number(sort), p_active: active,
+      })}>???</button>
     </div>
   </Modal>
 }

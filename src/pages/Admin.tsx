@@ -54,6 +54,7 @@ export default function Admin() {
   const [goals, setGoals] = useState({ daily: '150', weekly: '1000' })
   const [editBadge, setEditBadge] = useState<AdminBadge | 'new' | null>(null)
   const [newMember, setNewMember] = useState({ name: '', pin: '' })
+  const [newSeason, setNewSeason] = useState({ label: '???? ????', start: todayKey() })
   const [editMember, setEditMember] = useState<{ id: string; name: string } | null>(null)
   const [memberName, setMemberName] = useState('')
   const [editEvent, setEditEvent] = useState<import('../lib/types').AdminSeasonEvent | 'new' | null>(null)
@@ -409,25 +410,49 @@ export default function Admin() {
 
       {/* الأرشيف */}
       {tab === 'archive' && (
-        <div className="glass rounded-2xl p-4">
-          {data.seasons.filter((s: SeasonRow) => s.archived).length === 0 && <p className="text-sm text-muted">لا توجد مواسم منتهية بعد.</p>}
-          {data.seasons.filter((s: SeasonRow) => s.archived).map((s: SeasonRow) => (
-            <div key={s.key} className="border-b border-line py-3 last:border-0">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-bold">موسم {s.label}</span>
-                <span className="text-xs text-accent-emerald">البطل: {s.champion ?? '—'}</span>
-              </div>
-              <p className="text-[11px] text-faint mb-2">{s.start} إلى {s.end}</p>
-              <div className="space-y-1">
-                {(s.snapshot ?? []).map((r) => (
-                  <p key={r.member_id} className="text-[11px] text-muted">#{r.rank} {r.name} — {r.points}</p>
-                ))}
-              </div>
+        <div className="space-y-4">
+          <div className="glass rounded-2xl p-4">
+            <h3 className="text-sm font-extrabold mb-2">????? ?????? (????)</h3>
+            <p className="text-[11px] text-muted mb-3">?????? ????????? ????? ?? ?????? ?????? ??? ????? "??? ???? ????". ??? ????? ???? ????? ?????? ?????? ????? ????? ?? ???? ???? ???? ?? ??????? ???? ????????.</p>
+            {(() => {
+              const cur = data.seasons.find((s: SeasonRow) => !s.archived)
+              return cur ? (
+                <div className="rounded-xl border border-tint-sky bg-tint-sky p-3 text-xs mb-3">
+                  <p className="font-bold text-accent-sky">?????? ??????: {cur.label}</p>
+                  <p className="text-muted mt-1">?? {cur.start} ??? {cur.end}</p>
+                </div>
+              ) : <p className="text-xs text-accent-red mb-3">?? ???? ???? ???.</p>
+            })()}
+            <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
+              <div><label>??? ?????? ??????</label><input value={newSeason.label} onChange={(e) => setNewSeason({ ...newSeason, label: e.target.value })} /></div>
+              <div><label>????? ????? ?????? ??????</label><input type="date" value={newSeason.start} onChange={(e) => setNewSeason({ ...newSeason, start: e.target.value })} /></div>
             </div>
-          ))}
+            <button className="btn btn-primary mt-3 text-xs" onClick={() => {
+              if (!confirm('???? ????? ?????? ?????? ???? ???? ????. ?? ???? ???????')) return
+              run('admin_start_new_season', { p_token: sessionToken(), p_label: newSeason.label, p_start: newSeason.start }, '?? ??? ?????? ??????')
+            }}>??? ???? ???? ?????? ??????</button>
+          </div>
+
+          <div className="glass rounded-2xl p-4">
+            <h3 className="text-sm font-extrabold mb-3">???????</h3>
+            {data.seasons.filter((s: SeasonRow) => s.archived).length === 0 && <p className="text-sm text-muted">?? ???? ????? ?????? ???.</p>}
+            {data.seasons.filter((s: SeasonRow) => s.archived).map((s: SeasonRow) => (
+              <div key={s.key} className="border-b border-line py-3 last:border-0">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-bold">???? {s.label}</span>
+                  <span className="text-xs text-accent-emerald">?????: {s.champion ?? '?'}</span>
+                </div>
+                <p className="text-[11px] text-faint mb-2">{s.start} ??? {s.end}</p>
+                <div className="space-y-1">
+                  {(s.snapshot ?? []).map((r) => (
+                    <p key={r.member_id} className="text-[11px] text-muted">#{r.rank} {r.name} ? {r.points}</p>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
-
       {/* نوافذ التعديل */}
       {rejectFor && (
         <Modal title={`رفض طلب ${rejectFor.name}`} onClose={() => setRejectFor(null)}>

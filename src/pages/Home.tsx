@@ -68,10 +68,7 @@ export default function Home() {
   const load = useCallback(async () => {
     if (!session) return
     try {
-      const seasons = seasonWindow(todayKey()).map((s) => ({
-        key: s.key, start: s.start, end: s.end, label: s.label,
-      }))
-      const args = { p_token: session.token, p_seasons: seasons, p_day: day }
+      const args = { p_token: session.token, p_seasons: [], p_day: day }
       const data = await rpc<Dashboard>('get_dashboard', args)
       setDash(data)
       if (data.just_unlocked.length) {

@@ -16,6 +16,9 @@ const rankWord = (rank: number) =>
 const kindLabel: Record<string, string> = {
   task: 'مهمة', sleep: 'نوم', food: 'أكل', challenge: 'تحدٍ',
 }
+const eventTypeLabel: Record<string, string> = {
+  vote: 'تصويت لعضو', info: 'معلومة للعائلة',
+}
 
 function StatusChip({ req }: { req?: RequestRow }) {
   if (!req) return null
@@ -215,7 +218,7 @@ export default function Home() {
         </div>
         <p className="mt-3 text-[11px] text-faint">
           الأسبوع من {t.week_start} إلى {t.week_end} — {
-            t.week_final ? '????? ??????? ??? ????? ???????' : '??????? ???? ??? ?????'
+            t.week_final ? 'انتهى هذا الأسبوع — تظهر البطاقات المضيئة الآن' : 'ما زال الأسبوع جاريًا'
           }
         </p>
       </Section>
@@ -241,31 +244,41 @@ export default function Home() {
           <p className="text-xs text-faint">لا توجد فعاليات حالياً. تضاف من لوحة الإدارة.</p>
         ) : (
           <div className="space-y-4">
-            {dash.season_events.map((ev) => (
-              <div key={ev.id} className="rounded-2xl border border-tint-violet bg-panel p-4">
-                <h3 className="text-base font-extrabold text-accent-sky">{ev.title}</h3>
-                {ev.description && <p className="mt-1 text-xs leading-relaxed text-muted">{ev.description}</p>}
-                <p className="mt-3 mb-2 text-[11px] font-bold text-faint">تصويت الأعضاء</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {(ev.votes ?? []).map((v) => {
-                    const mine = ev.my_vote === v.member_id
-                    return (
-                      <button
-                        key={v.member_id}
-                        onClick={() => voteEvent(ev.id, v.member_id)}
-                        className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-right transition ${
-                          mine ? 'border-tint-sky bg-tint-sky' : 'border-line bg-panel hover:border-tint-sky'
-                        }`}
-                      >
-                        <span className={`flex-1 text-xs font-bold ${mine ? 'text-accent-sky' : ''}`}>{v.name}</span>
-                        <span className="text-[10px] text-faint">{num(v.votes)} صوت</span>
-                        {mine && <CheckCircle2 size={15} className="text-accent-emerald" />}
-                      </button>
-                    )
-                  })}
+            {dash.season_events.map((ev) => {
+              const type = ev.event_type ?? 'vote'
+              return (
+                <div key={ev.id} className="rounded-2xl border border-tint-violet bg-panel p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-extrabold text-accent-sky">{ev.title}</h3>
+                    <span className="chip bg-tint-violet text-accent-violet">{eventTypeLabel[type] ?? 'تصويت لعضو'}</span>
+                  </div>
+                  {ev.description && <p className="mt-1 text-xs leading-relaxed text-muted">{ev.description}</p>}
+                  {type === 'vote' && (
+                    <>
+                      <p className="mt-3 mb-2 text-[11px] font-bold text-faint">تصويت الأعضاء — اختر عضوًا واحدًا</p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {(ev.votes ?? []).map((v) => {
+                          const mine = ev.my_vote === v.member_id
+                          return (
+                            <button
+                              key={v.member_id}
+                              onClick={() => voteEvent(ev.id, v.member_id)}
+                              className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-right transition ${
+                                mine ? 'border-tint-sky bg-tint-sky' : 'border-line bg-panel hover:border-tint-sky'
+                              }`}
+                            >
+                              <span className={`flex-1 text-xs font-bold ${mine ? 'text-accent-sky' : ''}`}>{v.name}</span>
+                              <span className="text-[10px] text-faint">{num(v.votes)} صوت</span>
+                              {mine && <CheckCircle2 size={15} className="text-accent-emerald" />}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </>
+                  )}
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </Section>

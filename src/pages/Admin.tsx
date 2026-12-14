@@ -31,13 +31,18 @@ function scheduleLabel(t: AdminTask) {
   return 'كل يوم'
 }
 
-type Tab = 'requests' | 'points' | 'content' | 'rules' | 'members' | 'archive'
+type Tab = 'requests' | 'points' | 'content' | 'rules' | 'events' | 'members' | 'archive'
 
 const conditionLabels: Record<string, string> = {
   category_count: 'عدد مهام من تصنيف', task_count: 'عدد مرات مهمة محددة',
   sleep_early_days: 'أيام نوم مبكر', food_healthy_days: 'أيام أكل صحي',
   challenge_count: 'عدد التحديات', total_points: 'مجموع النقاط', highest_card: 'أعلى بطاقة مضيئة',
 }
+
+const eventTypeLabel: Record<string, string> = {
+  vote: 'تصويت لعضو', info: 'معلومة للعائلة',
+}
+const eventType = (ev: { event_type?: string }) => eventTypeLabel[ev.event_type ?? 'vote'] ?? 'تصويت لعضو'
 
 export default function Admin() {
   const toast = useToast()
@@ -54,7 +59,7 @@ export default function Admin() {
   const [goals, setGoals] = useState({ daily: '150', weekly: '1000' })
   const [editBadge, setEditBadge] = useState<AdminBadge | 'new' | null>(null)
   const [newMember, setNewMember] = useState({ name: '', pin: '' })
-  const [newSeason, setNewSeason] = useState({ label: '???? ????', start: todayKey() })
+  const [newSeason, setNewSeason] = useState({ label: 'الموسم الجديد', start: todayKey() })
   const [editMember, setEditMember] = useState<{ id: string; name: string } | null>(null)
   const [memberName, setMemberName] = useState('')
   const [editEvent, setEditEvent] = useState<import('../lib/types').AdminSeasonEvent | 'new' | null>(null)
@@ -84,7 +89,8 @@ export default function Admin() {
 
   const tabs: Array<[Tab, string]> = [
     ['requests', 'الطلبات'], ['points', 'النقاط اليدوية'], ['content', 'المحتوى'],
-    ['rules', 'البطاقات والأوسمة'], ['members', 'الأفراد'], ['archive', 'الأرشيف'],
+    ['rules', 'البطاقات والأوسمة'], ['events', 'الفعاليات'],
+    ['members', 'الأفراد'], ['archive', 'الأرشيف'],
   ]
 
   return (
@@ -173,14 +179,6 @@ export default function Admin() {
             {data.requests.filter((r) => r.status === 'rejected').length === 0 && (
               <p className="text-sm text-muted">لا توجد طلبات مرفوضة.</p>
             )}
-
-      {editEvent && (
-        <EventEditor event={editEvent === 'new' ? undefined : editEvent} onClose={() => setEditEvent(null)}
-          onSave={(f) => {
-            run('admin_save_event', { p_token: sessionToken(), ...f }, '?? ??? ????????')
-            setEditEvent(null)
-          }} />
-      )}
             <div className="space-y-2">
               {data.requests.filter((r) => r.status === 'rejected').map((r) => (
                 <div key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-panel p-3 text-xs">
@@ -307,30 +305,40 @@ export default function Admin() {
         </div>
       )}
 
-      {/* البطاقات والأوسمة */}
-          <div className="glass rounded-2xl p-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-extrabold">??????? ??????</h3>
-              <button className="btn btn-primary text-xs" onClick={() => setEditEvent('new')}>+ ??????</button>
-            </div>
-            <p className="mb-3 text-[11px] text-muted">???? ??? ???????? ???????. ???? ??? ???????? ??????/?????? ??????? ???????.</p>
-            <div className="space-y-2">
-              {(data.season_events ?? []).length === 0 && <p className="text-xs text-faint">?? ???? ??????? ???.</p>}
-              {(data.season_events ?? []).map((ev) => (
-                <div key={ev.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-panel p-3 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <p className={`font-bold ${ev.active ? '' : 'opacity-50'}`}>{ev.title}</p>
-                    {ev.description && <p className="mt-0.5 text-[10px] text-muted line-clamp-2">{ev.description}</p>}
-                  </div>
-                  <span className={`chip ${ev.active ? 'bg-tint-emerald text-accent-emerald' : 'bg-panel text-muted'}`}>{ev.active ? '??????' : '?????'}</span>
-                  <button className="text-accent-sky" onClick={() => setEditEvent(ev)}>?????</button>
-                  <button className="text-accent-red" onClick={() => run('admin_save_event', {
-                    p_token: sessionToken(), p_id: ev.id, p_title: ev.title, p_description: ev.description, p_sort: ev.sort, p_active: !ev.active,
-                  }, ev.active ? '?? ????? ????????' : '?? ????? ????????')}>{ev.active ? '?????' : '?????'}</button>
-                </div>
-              ))}
-            </div>
+      {/* الفعاليات */}
+      {tab === 'events' && (
+        <div className="glass rounded-2xl p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-sm font-extrabold">فعاليات الموسم</h3>
+            <button className="btn btn-primary text-xs" onClick={() => setEditEvent('new')}>+ فعالية</button>
           </div>
+          <p className="mb-3 text-[11px] text-muted">
+            الفعالية تظهر للأعضاء تحت البطاقات. اختر نوعها: تصويت لعضو، أو معلومة تقرأها العائلة بدون تصويت.
+          </p>
+          <div className="space-y-2">
+            {(data.season_events ?? []).length === 0 && (
+              <p className="text-xs text-faint">لا توجد فعاليات بعد. أضف أول فعالية بهذا الزر.</p>
+            )}
+            {(data.season_events ?? []).map((ev) => (
+              <div key={ev.id} className="flex flex-wrap items-center gap-2 rounded-lg bg-panel p-3 text-xs">
+                <div className="min-w-0 flex-1">
+                  <p className={`font-bold ${ev.active ? '' : 'opacity-50'}`}>{ev.title}</p>
+                  {ev.description && <p className="mt-0.5 text-[10px] text-muted line-clamp-2">{ev.description}</p>}
+                </div>
+                <span className="chip bg-tint-violet text-accent-violet">{eventType(ev)}</span>
+                <span className={`chip ${ev.active ? 'bg-tint-emerald text-accent-emerald' : 'bg-panel text-muted'}`}>
+                  {ev.active ? 'مفعّلة' : 'موقوفة'}
+                </span>
+                <button className="text-accent-sky" onClick={() => setEditEvent(ev)}>تعديل</button>
+                <button className="text-accent-red" onClick={() => run('admin_save_event', {
+                  p_token: sessionToken(), p_id: ev.id, p_title: ev.title, p_description: ev.description,
+                  p_sort: ev.sort, p_active: !ev.active, p_event_type: ev.event_type ?? 'vote',
+                }, ev.active ? 'تم إيقاف الفعالية' : 'تم تفعيل الفعالية')}>{ev.active ? 'إيقاف' : 'تفعيل'}</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {tab === 'rules' && (
         <div className="space-y-4">
@@ -397,8 +405,8 @@ export default function Admin() {
                 <span className={`chip ${m.active ? 'bg-tint-emerald text-accent-emerald' : 'bg-panel text-muted'}`}>
                   {m.active ? 'نشط' : 'موقوف'}
                 </span>
-                                <button className="btn btn-ghost text-[11px] px-2 py-1" onClick={() => { setEditMember({ id: m.id, name: m.name }); setMemberName(m.name) }}>????? ?????</button>
-<button className="btn btn-ghost text-[11px] px-2 py-1" onClick={() => setResetFor({ id: m.id, name: m.name })}>إعادة الرقم السري</button>
+                <button className="btn btn-ghost text-[11px] px-2 py-1" onClick={() => { setEditMember({ id: m.id, name: m.name }); setMemberName(m.name) }}>تغيير الاسم</button>
+                <button className="btn btn-ghost text-[11px] px-2 py-1" onClick={() => setResetFor({ id: m.id, name: m.name })}>إعادة الرقم السري</button>
                 <button className="btn btn-ghost text-[11px] px-2 py-1" onClick={() => run('admin_toggle_member', {
                   p_token: sessionToken(), p_member_id: m.id, p_active: !m.active,
                 }, 'تم التعديل')}>{m.active ? 'إيقاف' : 'تشغيل'}</button>
@@ -412,40 +420,42 @@ export default function Admin() {
       {tab === 'archive' && (
         <div className="space-y-4">
           <div className="glass rounded-2xl p-4">
-            <h3 className="text-sm font-extrabold mb-2">????? ?????? (????)</h3>
-            <p className="text-[11px] text-muted mb-3">?????? ????????? ????? ?? ?????? ?????? ??? ????? "??? ???? ????". ??? ????? ???? ????? ?????? ?????? ????? ????? ?? ???? ???? ???? ?? ??????? ???? ????????.</p>
+            <h3 className="text-sm font-extrabold mb-2">إدارة المواسم (يدويًا)</h3>
+            <p className="text-[11px] text-muted mb-3">
+              الموسم لا يتغير تلقائيًا. النقاط تبقى في موسم واحد حتى تقرر أنت بدء موسم جديد. عند بدء موسم جديد يُؤرشف الحالي ويُحفظ ترتيبه.
+            </p>
             {(() => {
               const cur = data.seasons.find((s: SeasonRow) => !s.archived)
               return cur ? (
                 <div className="rounded-xl border border-tint-sky bg-tint-sky p-3 text-xs mb-3">
-                  <p className="font-bold text-accent-sky">?????? ??????: {cur.label}</p>
-                  <p className="text-muted mt-1">?? {cur.start} ??? {cur.end}</p>
+                  <p className="font-bold text-accent-sky">الموسم الحالي: {cur.label}</p>
+                  <p className="text-muted mt-1">من {cur.start} إلى {cur.end}</p>
                 </div>
-              ) : <p className="text-xs text-accent-red mb-3">?? ???? ???? ???.</p>
+              ) : <p className="text-xs text-accent-red mb-3">لا يوجد موسم حالي.</p>
             })()}
             <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
-              <div><label>??? ?????? ??????</label><input value={newSeason.label} onChange={(e) => setNewSeason({ ...newSeason, label: e.target.value })} /></div>
-              <div><label>????? ????? ?????? ??????</label><input type="date" value={newSeason.start} onChange={(e) => setNewSeason({ ...newSeason, start: e.target.value })} /></div>
+              <div><label>اسم الموسم الجديد</label><input value={newSeason.label} onChange={(e) => setNewSeason({ ...newSeason, label: e.target.value })} /></div>
+              <div><label>تاريخ البدء (يوم إغلاق الموسم الحالي)</label><input type="date" value={newSeason.start} onChange={(e) => setNewSeason({ ...newSeason, start: e.target.value })} /></div>
             </div>
             <button className="btn btn-primary mt-3 text-xs" onClick={() => {
-              if (!confirm('???? ????? ?????? ?????? ???? ???? ????. ?? ???? ???????')) return
-              run('admin_start_new_season', { p_token: sessionToken(), p_label: newSeason.label, p_start: newSeason.start }, '?? ??? ?????? ??????')
-            }}>??? ???? ???? ?????? ??????</button>
+              if (!confirm('سيُغلق الموسم الحالي ويُبدأ موسم جديد من هذا التاريخ. هل أنت متأكد؟')) return
+              run('admin_start_new_season', { p_token: sessionToken(), p_label: newSeason.label, p_start: newSeason.start }, 'تم بدء الموسم الجديد')
+            }}>بدء موسم جديد وأرشفة الحالي</button>
           </div>
 
           <div className="glass rounded-2xl p-4">
-            <h3 className="text-sm font-extrabold mb-3">???????</h3>
-            {data.seasons.filter((s: SeasonRow) => s.archived).length === 0 && <p className="text-sm text-muted">?? ???? ????? ?????? ???.</p>}
+            <h3 className="text-sm font-extrabold mb-3">المواسم المؤرشفة</h3>
+            {data.seasons.filter((s: SeasonRow) => s.archived).length === 0 && <p className="text-sm text-muted">لا توجد مواسم مؤرشفة بعد.</p>}
             {data.seasons.filter((s: SeasonRow) => s.archived).map((s: SeasonRow) => (
               <div key={s.key} className="border-b border-line py-3 last:border-0">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-bold">???? {s.label}</span>
-                  <span className="text-xs text-accent-emerald">?????: {s.champion ?? '?'}</span>
+                  <span className="font-bold">موسم {s.label}</span>
+                  <span className="text-xs text-accent-emerald">البطل: {s.champion ?? '—'}</span>
                 </div>
-                <p className="text-[11px] text-faint mb-2">{s.start} ??? {s.end}</p>
+                <p className="text-[11px] text-faint mb-2">من {s.start} إلى {s.end}</p>
                 <div className="space-y-1">
                   {(s.snapshot ?? []).map((r) => (
-                    <p key={r.member_id} className="text-[11px] text-muted">#{r.rank} {r.name} ? {r.points}</p>
+                    <p key={r.member_id} className="text-[11px] text-muted">#{r.rank} {r.name} — {r.points} نقطة</p>
                   ))}
                 </div>
               </div>
@@ -510,15 +520,23 @@ export default function Admin() {
           }} />
       )}
 
+      {editEvent && (
+        <EventEditor event={editEvent === 'new' ? undefined : editEvent} onClose={() => setEditEvent(null)}
+          onSave={(f) => {
+            run('admin_save_event', { p_token: sessionToken(), ...f }, 'تم حفظ الفعالية')
+            setEditEvent(null)
+          }} />
+      )}
+
       {editMember && (
-        <Modal title={`????? ??? ${editMember.name}`} onClose={() => setEditMember(null)}>
+        <Modal title={`تغيير اسم ${editMember.name}`} onClose={() => setEditMember(null)}>
           <div className="space-y-3">
-            <p className="text-xs text-muted">???? ????? ?????? ??? ????? ???????.</p>
+            <p className="text-xs text-muted">اكتب الاسم الجديد كما تريد أن يظهر للعائلة في الترتيب والفعاليات.</p>
             <input value={memberName} onChange={(e) => setMemberName(e.target.value)} />
             <button className="btn btn-primary w-full" onClick={() => {
-              run('admin_rename_member', { p_token: sessionToken(), p_member_id: editMember.id, p_name: memberName }, '?? ????? ?????')
+              run('admin_rename_member', { p_token: sessionToken(), p_member_id: editMember.id, p_name: memberName }, 'تم تغيير الاسم')
               setEditMember(null)
-            }}>???</button>
+            }}>حفظ الاسم</button>
           </div>
         </Modal>
       )}
@@ -643,21 +661,28 @@ function EventEditor({ event, onClose, onSave }: {
 }) {
   const [title, setTitle] = useState(event?.title ?? '')
   const [description, setDescription] = useState(event?.description ?? '')
+  const [type, setType] = useState(event?.event_type ?? 'vote')
   const [sort, setSort] = useState(String(event?.sort ?? 0))
   const [active, setActive] = useState(event?.active ?? true)
-  return <Modal title={event ? '????? ??????' : '?????? ?????'} onClose={onClose}>
+  return <Modal title={event ? 'تعديل الفعالية' : 'فعالية جديدة'} onClose={onClose}>
     <div className="space-y-3">
-      <div><label>??? ????????</label><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="????: ???? ???????" /></div>
-      <div><label>???/??? ???????? (???? ??? ?????)</label>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="??? ???? ?? ??????? ???? ???????" /></div>
+      <div><label>عنوان الفعالية</label><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: اختيار نزهة العائلة" /></div>
+      <div><label>نوع الفعالية</label>
+        <select value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="vote">تصويت لعضو (يظهر للأعضاء للتصويت)</option>
+          <option value="info">معلومة للعائلة (بدون تصويت)</option>
+        </select>
+      </div>
+      <div><label>الوصف (ما تريد أن تعرفه العائلة)</label>
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="اكتب تفاصيل الفعالية أو ما المطلوب من العائلة" /></div>
       <div className="grid grid-cols-2 gap-3">
-        <div><label>???????</label><input type="number" value={sort} onChange={(e) => setSort(e.target.value)} /></div>
-        <label className="flex items-center gap-2 pt-6 text-xs"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> ??????</label>
+        <div><label>الترتيب</label><input type="number" value={sort} onChange={(e) => setSort(e.target.value)} /></div>
+        <label className="flex items-center gap-2 pt-6 text-xs"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> مفعّلة</label>
       </div>
       <button className="btn btn-primary w-full" onClick={() => onSave({
         p_id: event?.id ?? null, p_title: title, p_description: description,
-        p_sort: Number(sort), p_active: active,
-      })}>???</button>
+        p_sort: Number(sort), p_active: active, p_event_type: type,
+      })}>حفظ</button>
     </div>
   </Modal>
 }

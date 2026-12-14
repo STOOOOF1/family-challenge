@@ -10,7 +10,7 @@ export type Badge = {
 }
 export type EventVote = { member_id: string; name: string; votes: number }
 export type SeasonalEvent = {
-  id: string; title: string; description: string; sort: number
+  id: string; title: string; description: string; event_type: string; sort: number
   my_vote: string | null; votes: EventVote[]
 }
 export type PodiumRow = { member_id: string; name: string; points: number; rank: number }
@@ -74,7 +74,7 @@ export type SeasonRow = {
   champion: string | null; snapshot: Array<{ member_id: string; name: string; points: number; rank: number }>
 }
 export type AdminSeasonEvent = {
-  id: string; title: string; description: string; sort: number; active: boolean
+  id: string; title: string; description: string; event_type: string; sort: number; active: boolean
 }
 
 export type AdminData = {
